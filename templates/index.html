@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Perbandingan Permutasi Kurir</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root{font-family:Inter,Segoe UI,Arial,sans-serif;color:#172033;background:#f3f6fb}body{margin:0}.wrap{max-width:1120px;margin:auto;padding:32px 20px}.hero,.card{background:white;border:1px solid #e4e9f2;border-radius:16px;padding:24px;margin-bottom:18px;box-shadow:0 5px 22px #1720330a}h1{margin:0 0 10px;font-size:28px}.muted{color:#65718a;line-height:1.55}.badge{display:inline-block;background:#eaf2ff;color:#2457a7;padding:6px 10px;border-radius:99px;font-size:13px}.controls{display:flex;gap:14px;align-items:end;flex-wrap:wrap}label{display:grid;gap:7px;font-weight:600;font-size:14px}select,input,button{font:inherit;padding:10px 12px;border:1px solid #ccd5e3;border-radius:9px;background:#fff}button{border:0;background:#2457a7;color:#fff;font-weight:700;cursor:pointer}button:disabled{opacity:.6;cursor:wait}.warning{color:#9a5a00;background:#fff5df;padding:11px 14px;border-radius:9px;margin-top:14px}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:11px;border-bottom:1px solid #edf0f5}th{color:#58657c;background:#f8faff}.table-wrap{overflow:auto}.error{color:#a12222}.status{min-height:24px;margin:12px 0}.chartbox{height:350px}@media(max-width:600px){.wrap{padding:16px 12px}.hero,.card{padding:18px}h1{font-size:23px}}
+</style>
+</head>
+<body><main class="wrap">
+<section class="hero"><span class="badge">Tugas Besar · Analisis Kompleksitas Algoritma</span><h1>Perbandingan Permutasi Penugasan Kurir</h1><p class="muted">Aplikasi ini menghitung jumlah kemungkinan penugasan n kurir ke r posisi berdasarkan data sampel Amazon Delivery. Jumlahnya memakai rumus permutasi P(n,r) = n!/(n-r)!. Order_ID menjadi kode order, dengan Area dan Delivery_Time sebagai keterangan.</p><p class="muted">{{.Message}}</p></section>
+<section class="card"><h2>Sampel data CSV</h2><div class="table-wrap"><table><thead><tr><th>#</th><th>Order ID</th><th>Usia agen</th><th>Area</th><th>Waktu kirim</th></tr></thead><tbody>{{range $i, $row := .Rows}}<tr><td>{{inc $i}}</td><td>{{$row.OrderID}}</td><td>{{$row.AgentAge}}</td><td>{{$row.Area}}</td><td>{{$row.DeliveryTime}} menit</td></tr>{{else}}<tr><td colspan="5">Tidak ada sampel. Pastikan file CSV ada di folder proyek.</td></tr>{{end}}</tbody></table></div></section>
+<section class="card"><h2>Jalankan pengukuran</h2><form id="form" class="controls"><label>Algoritma<select name="algorithm"><option value="both">Bandingkan keduanya</option><option value="iterative">Iteratif</option><option value="recursive">Rekursif</option></select></label><label>Ukuran input n (1–20)<input name="n" type="number" min="1" max="20" value="15" required></label><label>Panjang permutasi r<input name="r" type="number" min="1" max="20" value="15" required></label><button id="run" type="submit">Jalankan benchmark</button></form><div class="warning">Pilih n maksimum 20 dan r dari 1 sampai n. Nilai n dibatasi 20 agar hasil faktorial tetap muat dalam uint64. Aplikasi menghitung nilai rumus secara langsung; aplikasi tidak membangkitkan dan menyimpan semua susunan.</div><div id="status" class="status muted"></div></section>
+<section class="card"><h2>Tabel running time</h2><p class="muted">Waktu rata-rata dalam nanodetik per perhitungan, diukur dari 100.000 pengulangan agar operasi singkat tetap terlihat. Kedua metode memakai rumus yang sama dengan langkah berbeda.</p><div class="table-wrap"><table><thead><tr><th>n</th><th>r efektif</th><th>Jumlah permutasi P(n,r)</th><th>Iteratif (ns)</th><th>Rekursif (ns)</th></tr></thead><tbody id="results"><tr><td colspan="5">Jalankan benchmark untuk melihat hasil.</td></tr></tbody></table></div></section>
+<section class="card"><h2>Grafik running time</h2><div class="chartbox"><canvas id="chart"></canvas></div></section>
+<section class="card"><h2>Interpretasi</h2><p class="muted">Rumus digunakan langsung: algoritma iteratif menghitung pembilang n! dan penyebut (n-r)! dengan loop, lalu membagi keduanya. Algoritma rekursif memakai satu fungsi dengan relasi P(n,r) = n × P(n-1,r-1) dan basis P(n,0) = 1; relasi ini setara dengan rumus faktorial di atas.</p><p class="muted">Nilai hasilnya sama, yaitu P(n,r) = n!/(n-r)!. Kedua cara menghitung membutuhkan O(n) operasi aritmetika; versi rekursif juga memakai stack O(n). Jika r=n, nilai hasilnya n!, tetapi menghitung nilai tersebut tetap O(n), bukan O(n!). Waktu dapat berubah menurut perangkat dan beban sistem.</p></section>
+</main>
+<script>
+const form=document.getElementById('form'), statusEl=document.getElementById('status'), bodyEl=document.getElementById('results'), button=document.getElementById('run');
+const chart=new Chart(document.getElementById('chart'),{type:'line',data:{labels:[],datasets:[{label:'Iteratif',data:[],borderColor:'#2463eb',backgroundColor:'#2463eb',tension:.2},{label:'Rekursif',data:[],borderColor:'#e16b35',backgroundColor:'#e16b35',tension:.2}]},options:{responsive:true,maintainAspectRatio:false,scales:{x:{title:{display:true,text:'Ukuran input n'}},y:{beginAtZero:true,title:{display:true,text:'Rata-rata waktu (ns)'}}}}});
+form.addEventListener('submit',async event=>{event.preventDefault();button.disabled=true;statusEl.textContent='Benchmark sedang berjalan…';statusEl.className='status muted';const payload=Object.fromEntries(new FormData(form));try{const response=await fetch('/benchmark',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const data=await response.json();if(!response.ok)throw new Error(data.error||'Permintaan gagal');bodyEl.replaceChildren();data.results.forEach(row=>{const tr=document.createElement('tr');[row.n,Math.min(Number(payload.r),row.n),row.permutations.toLocaleString('id-ID'),row.iterativeNs<0?'—':row.iterativeNs.toFixed(2),(row.recursiveNs<0?'—':row.recursiveNs.toFixed(2))].forEach(value=>{const td=document.createElement('td');td.textContent=value;tr.appendChild(td)});bodyEl.appendChild(tr)});chart.data.labels=data.results.map(row=>row.n);chart.data.datasets[0].data=data.results.map(row=>row.iterativeNs<0?null:row.iterativeNs);chart.data.datasets[1].data=data.results.map(row=>row.recursiveNs<0?null:row.recursiveNs);chart.update();statusEl.textContent='Benchmark selesai.'}catch(error){statusEl.textContent=error.message;statusEl.className='status error'}finally{button.disabled=false}});
+</script></body></html>
+
+
+
+
+
+
+
+
+
+
